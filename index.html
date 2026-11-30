@@ -364,7 +364,7 @@ const CLS={sword:{n:'Kılıç Ustası',hp:100,sp:1,w:'sword'},mage:{n:'Büyücü
 let lastCls='sword';
 function reset(cls='sword'){mapSet=MAPSETS[Math.random()*MAPSETS.length|0];mapKind=mapSet[0];gate=null;raidT=-1;makeFloor();P={x:W/2,y:H/2,vx:0,vy:0,r:18,hp:100,face:0,atk:0,atkMax:.2,combo:0,comboT:0,cd:0,dash:0,dcd:0,inv:0,rage:0,spin:0,spinT:0,hurt:0,walk:0,
   max:100,lvl:1,xp:0,need:80,dmgMul:1,spMul:1,reach:1,shields:0,shT:[],dual:false,dash2:false,d2ok:false,staff:0,weapon:'sword',pierce:0,leech:0,slamR:1,frenzy:0,stam:2.5,stamMax:2.5,pick:50,fst:0,flong:false,an:0,aR:0,aD:0,comet:false,cmT:0,aexp:0,astN:0,anova:0,regen:0,fpier:0,fring:false,cards:0,luck:0,jok:false,jc:0,sprintOn:false,psn:0,psT:0,blind:0,tur:null,dsz:1,soulS:false,l2:null,poison:0,pool:false,g2:null,ulu:false,pk:0,ring:false,mc:0,tri:false,tips:false,gk:0,ck:0,mk:0,d2left:0,tired:false,sprint:false,ult:false,burnT:0,rageLock:0,punch:0,punchT:0,fists:[],pel:0,knives:0,rkt:0,blast:1,cdMul:1,soul:0,curse:false,bw:1,bdm:1,beams:0,prism:0,prismT:0,spinR:0,spinD:0,orbs:null,drones:[],god:false};
- const C=CLS[cls];P.cls=cls;P.max=P.hp=C.hp;P.spMul=C.sp;P.weapon=C.w;P.staff=cls==='mage'?1:0;
+ const C=CLS[cls];P.cls=cls;P.max=P.hp=Math.round(C.hp*(1+.05*tr('hp')));P.spMul=C.sp*(1+.02*tr('spd'));P.dmgMul=1+.03*tr('dmg');P.pick=50*(1+.1*tr('mag'));P.rageMul=1+.08*tr('rage');P.treg=.3*tr('reg');P.gpRun=0;P.revive=false;P.startLv=tr('start');{const c=cls,cd=k=>ctr(c,k);P.dmgMul+=.05*cd('dmg');P.max=P.hp=Math.round(P.max*(1+.06*cd('hp')));P.csp=cd('sp')}P.weapon=C.w;P.staff=cls==='mage'?1:0;
  poisons=[];zones=[];shocks=[];hazards=[];sched=[];beams=[];strikes=[];waves=[];bolts=[];rings=[];gems=[];fx=[];bombs=[];fires=[];enemies=[];shots=[];parts=[];texts=[];drops=[];ghosts=[];queue=[];wave=0;score=0;kills=0;spawnT=0;clearT=-1;banner=null;shake=0;stop=0}
 // ---------- Boss Rush ----------
 let mode='normal',selMode='normal',rushList=[],rushLv=0,rushHeart=0;
@@ -377,7 +377,7 @@ function rushWave(){wave++;if(wave>rushList.length){rushWin();return}const hard=
  queue=rushList[wave-1].slice();waveTot=queue.length;raidT=-1;spawnT=.8;clearT=-1;
  banner={t:'BOSS '+wave+'/'+rushList.length+': '+queue.map(k=>(BOSSN[k]||'Dev Kaba').toUpperCase()).join(' + '),life:2.4}}
 function rushTick(dt){if(mode==='normal'||state!=='play')return;
- if(rushLv>0&&P.lvl>=60){rushLv--;lvl60();return}if(rushLv>0){rushLv--;P.lvl++;P.max+=5;P.dmgMul+=.04;P.need+=P.lvl>=20?90:80;levelUp();return}
+ if(rushLv>0&&P.lvl>=60){rushLv--;lvl60();return}if(rushLv>0){rushLv--;P.lvl++;P.max+=5;P.dmgMul+=.04;P.need+=P.lvl>=20?90:80;gpGain();levelUp();return}
  rushHeart-=dt;if(rushHeart<=0){rushHeart=mode==='hard'?28:22;const a=Math.random()*6.283,r=RND(150,300);drops.push({x:Math.min(W-B-30,Math.max(B+30,P.x+Math.cos(a)*r)),y:Math.min(H-B-30,Math.max(B+30,P.y+Math.sin(a)*r)),life:10})}
  if(!queue.length&&enemies.length&&!enemies.some(e=>e.rb&&!e.dead))for(const e of enemies)if(!e.dead){e.dead=true;burst(e.x,e.y,e.t.c,14,220)}}
 function rushWin(){state='win';sfx('win');const nwH=markWin();const hard=mode==='hard';unlock(hard?'rushh':'rush');const first=!hard&&!A.rushWin;if(hard)A.rushHard=true;else A.rushWin=true;A.wins=(A.wins||0)+1;saveA();const rec=score>best;if(rec){best=score;try{localStorage.setItem('kilic-rekor',best)}catch(e){}}
@@ -421,13 +421,13 @@ function hit(e,dmg,ang,kb,noStun){if(e.dead||e.air)return;const boss=e.k==='boss
  e.vx=Math.cos(ang)*kb;e.vy=Math.sin(ang)*kb;
  burst(e.x,e.y,e.t.c,8,200);burst(e.x,e.y,'#fff',3,260);txt(e.x,e.y-e.r-10,dmg,'#fff');
  if((dmg>=20||(P.cls!=='neon'&&Math.random()<.18))&&e.hp>dmg)comic(e.x+(Math.random()-.5)*20,e.y-e.r-24,pickW(P.cls==='mage'?WORDS.zap:WORDS.hit),dmg>=20);
- if(P.rageLock<=0)P.rage=Math.min(100,P.rage+1);if(P.leech&&state==='play')P.hp=Math.min(P.max,P.hp+P.leech);if(e.hp<=0)kill(e)}
+ if(P.rageLock<=0)P.rage=Math.min(100,P.rage+1*(P.rageMul||1));if(P.leech&&state==='play')P.hp=Math.min(P.max,P.hp+P.leech);if(e.hp<=0)kill(e)}
 function kill(e){e.dead=true;kills++;if(GATEB.includes(e.k)&&state==='play'&&mode==='normal')startGate(e);if(state==='play'){if(e.k==='slime'&&e.tier>1){for(const sd of[-1,1])spawn('slime',{x:Math.min(W-B-20,Math.max(B+20,e.x+sd*e.r*.6)),y:e.y,tier:e.tier-1});waveTot+=2}if(e.elite==='boom')hazards.push({x:e.x,y:e.y,t:.9,max:.9,r:70,dmg:26,kind:'bomb'})}if(P.soulS&&P.cls==='death'&&state==='play'){const x=e.x,y=e.y;sched.push({t:.07,f:()=>soulBoom(x,y)})}sfx(e.t.big?'boom':'kill');if((e.k==='moon'||e.k==='sun'||e.k==='sea'||e.k==='flower')&&state==='play'&&mode==='normal'){burst(e.x,e.y,e.k==='sun'?'#ff8a1f':e.k==='sea'?'#3aa0d8':e.k==='flower'?'#ff8ac8':'#bfe6ff',60,500);burst(e.x,e.y,'#ffd23f',40,420);shake=30;victory(e.k);return}if(state==='play'){unlock('first');if(kills>=100)unlock('k100');if(kills>=500)unlock('k500');if(e.k==='potion')unlock('jackpot');if(e.k==='boss'||e.t.big)unlock('boss');if(e.t.big){if(ACH.some(a=>a[0]===e.k))unlock(e.k);A.bk=A.bk||[];if(!A.bk.includes(e.k)){A.bk.push(e.k);saveA()}if(A.bk.length>=5)unlock('boss5')}if(score>=20000)unlock('score')}if(P.cls==='death'&&state==='play'){P.hp=Math.min(P.max,P.hp+2+P.soul);burst(e.x,e.y,'#b07cff',8,160)}score+=e.t.pts*wave;burst(e.x,e.y,e.t.c,26,320);burst(e.x,e.y,'#111',14,200);comic(e.x,e.y-e.r-10,pickW(WORDS.kill),e.k==='boss'||e.k==='brute');shake=Math.max(shake,e.k==='boss'?18:6);
  if(e.k==='boss'||Math.random()<.04)drops.push({x:e.x,y:e.y,life:10});
  const pot=e.k==='potion'||e.t.big,n=e.t.big?20:e.k==='boss'?8:pot?14:1;if(e.t.big){banner={t:BOSSN[e.k]+' yenildi!',life:2.2};drops.push({x:e.x-20,y:e.y,life:10})}if(pot){comic(e.x,e.y-30,'JACKPOT!',true,'#ff5cf0');drops.push({x:e.x+20,y:e.y,life:10})}
  if(mode==='normal')for(let i=0;i<n;i++){const a=Math.random()*6.283,v=pot?240:n>1?160:60;gems.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:pot?Math.ceil(P.need*1.05/n):Math.round(e.t.pts/n),life:1e9,c:pot?'#ff5cf0':e.k==='boss'?'#f5c04a':e.k==='brute'?'#c77dff':e.k==='arch'?'#6ee7a8':'#5cc8ff'})}}
-function lvl60(){P.lvl++;P.need+=90;const v=Math.min(100,P.max-P.hp);P.hp+=v;sfx('level');txt(P.x,P.y-40,'SV '+P.lvl+' · +100 CAN','#7dff9a');burst(P.x,P.y,'#7dff9a',16,200)}
-function gainXP(v){P.xp+=v;if(P.xp>=P.need&&state==='play'&&P.lvl>=60){P.xp-=P.need;lvl60();return}if(P.xp>=P.need&&state==='play'){P.xp-=P.need;P.lvl++;P.max+=5;P.dmgMul+=.04;P.pick*=1.005;P.need+=P.lvl>=20?90:80;levelUp()}}
+function lvl60(){const hv=Math.round(P.max*.2),v=Math.min(hv,P.max-P.hp);P.hp+=v;sfx('level');txt(P.x,P.y-40,'MAKS SEVİYE · +'+hv+' CAN','#7dff9a');burst(P.x,P.y,'#7dff9a',16,200)}
+function gainXP(v){P.xp+=v*(1+.04*tr('xp'));if(P.xp>=P.need&&state==='play'&&P.lvl>=60){P.xp-=P.need;lvl60();return}if(P.xp>=P.need&&state==='play'){P.xp-=P.need;P.lvl++;P.max+=5;P.dmgMul+=.04;P.pick*=1.005;P.need+=P.lvl>=20?90:80;gpGain();levelUp()}}
 
 // ---------- Seviye ve güçler ----------
 const ALL=['sword','mage','wolf','hunter','raider','destroyer','death','neon','fairy','gambler','astro'];
@@ -650,7 +650,7 @@ function soulBoom(x,y){const R=62,dm=Math.round(15*P.dmgMul);for(const e of enem
 function explode(x,y,R,dmg){sfx('boom');for(const e of enemies)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<R+e.r)hit(e,dmg,Math.atan2(e.y-y,e.x-x),320);
  burst(x,y,'#ff8a1f',18,320);burst(x,y,'#ffd23f',10,260);burst(x,y,'#111',8,200);rings.push({x,y,R,life:.25,c:'#ff8a1f'});shake=Math.max(shake,7);if(Math.random()<.3)comic(x,y-10,'BOOM!',false,'#ffd23f')}
 function astroR(outer){const base=(68+(P.ult?10:0))*(1+.15*P.aR);if(P.anova>0)return base*4.5;return outer?base*2.6:base}
-function astroStars(){const n=3+P.astN+(P.ult?2:0),R0=astroR(false),R1=astroR(true),k=P.anova>0?1:P.aexp>0?Math.sin(Math.min(1,(1.3-P.aexp)/1.3)*Math.PI):0,Rr=R0+(R1-R0)*k,sp=(P.ult?2.8:2.2)*(1+k*.6),out=[];
+function astroStars(){const n=3+P.astN+(P.astB||0)+(P.ult?2:0),R0=astroR(false),R1=astroR(true),k=P.anova>0?1:P.aexp>0?Math.sin(Math.min(1,(1.3-P.aexp)/1.3)*Math.PI):0,Rr=R0+(R1-R0)*k,sp=(P.ult?2.8:2.2)*(1+k*.6),out=[];
  for(let i=0;i<n;i++){const a=now*sp+i*6.283/n;out.push({x:P.x+Math.cos(a)*Rr,y:P.y+Math.sin(a)*Rr,k})}
  if(P.god){const m=n,R2=R0*.6+(R1*.7-R0*.6)*k;for(let i=0;i<m;i++){const a=-now*sp*1.2+i*6.283/m;out.push({x:P.x+Math.cos(a)*R2,y:P.y+Math.sin(a)*R2,k,inner:1})}}return out}
 function astroTick(dt){P.aexp=Math.max(0,P.aexp-dt);if(P.anova>0)P.anova-=dt;const st=astroStars(),dm=Math.round((10+6*(st[0]?st[0].k:0))*P.dmgMul*(1+.25*P.aD)*(P.ult?1.25:1)*(P.anova>0?1.6:1));
@@ -1012,7 +1012,7 @@ function drawFlower(e,hw){const r=e.r,st=e.stage||1,pc=st===3?'#b0204a':st===2?'
  g.restore();g.globalAlpha=1}
 function victory(k){state='win';const nwH=markWin();sfx('win');unlock(k==='sun'?'sun':k==='sea'?'sea':k==='flower'?'flower':'moon');A.wins=(A.wins||0)+1;saveA();const rec=score>best;if(rec){best=score;try{localStorage.setItem('kilic-rekor',best)}catch(e){}}
  for(let i=0;i<4;i++)comic(P.x+(Math.random()-.5)*200,P.y-40-Math.random()*80,pickW(['ZAFER!','BOOM!','YAŞASIN!']),true,'#ffd23f');
- setTimeout(()=>{show(`<h2>ZAFER!</h2><div class="vs"><b>${BOSSN[k]||'Ay Tanrısı'} yenildi</b> — run tamamlandı!</div>${nwH}<div class="vs">Skor <b>${score}</b> · Seviye ${P.lvl} · ${kills} düşman · Toplam zafer: ${A.wins} · ${rec?'Yeni rekor!':'Rekor: '+best}</div><button class="go">Yeni Run: ${CLS[lastCls].n}</button><button class="achb">★ Başarımlar</button><p style="margin-top:10px">ya da karakter değiştir:</p>${charsHTML()}`);bindChars();const ab=card.querySelector('.achb');if(ab)ab.addEventListener('click',()=>showAch(menu))},1600)}
+ setTimeout(()=>{show(`<h2>ZAFER!</h2><div class="vs"><b>${BOSSN[k]||'Ay Tanrısı'} yenildi</b> — run tamamlandı!</div>${nwH}${P.gpRun?`<div class="vs">Kazanılan Tanrı Puanı: <b>+${P.gpRun}</b></div>`:''}<div class="vs">Skor <b>${score}</b> · Seviye ${P.lvl} · ${kills} düşman · Toplam zafer: ${A.wins} · ${rec?'Yeni rekor!':'Rekor: '+best}</div><button class="go">Yeni Run: ${CLS[lastCls].n}</button><button class="achb">★ Başarımlar</button><p style="margin-top:10px">ya da karakter değiştir:</p>${charsHTML()}`);bindChars();const ab=card.querySelector('.achb');if(ab)ab.addEventListener('click',()=>showAch(menu))},1600)}
 
 // ---------- Ses ve müzik (Web Audio, dosyasız) ----------
 const AU={ctx:null,mode:2,last:{},nb:null,step:0,next:0,timer:null,track:''};
@@ -1119,7 +1119,7 @@ function update(dt){
  autoAttack();
  P.moving=ml>.15;if(P.moving)P.mvA=Math.atan2(my,mx);
  if(ml>.15&&P.atk<=0&&P.spin<=0)P.face=Math.atan2(my,mx);
- if(P.g2&&P.cls==='hunter')gun2(dt);if(P.l2&&P.cls==='destroyer')rl2(dt);if(P.tur&&P.cls==='neon')turrets(dt);if(P.cls==='astro'&&state==='play')astroTick(dt);if(P.regen&&state==='play')P.hp=Math.min(P.max,P.hp+P.regen*dt*(P.god&&P.cls==='fairy'?2:1));P.cd-=dt;P.comboT-=dt;P.atk-=dt;P.dcd-=dt;P.inv-=dt;P.hurt-=dt;
+ if(P.g2&&P.cls==='hunter')gun2(dt);if(P.l2&&P.cls==='destroyer')rl2(dt);if(P.tur&&P.cls==='neon')turrets(dt);if(P.treg&&state==='play')P.hp=Math.min(P.max,P.hp+P.treg*dt);if(P.startLv>0&&state==='play'){P.startLv--;P.lvl++;P.max+=5;P.hp+=5;P.dmgMul+=.04;P.need+=80;levelUp()}if(P.cls==='astro'&&state==='play')astroTick(dt);if(P.regen&&state==='play')P.hp=Math.min(P.max,P.hp+P.regen*dt*(P.god&&P.cls==='fairy'?2:1));P.cd-=dt;P.comboT-=dt;P.atk-=dt;P.dcd-=dt;P.inv-=dt;P.hurt-=dt;
  P.frenzy-=dt;P.rageLock-=dt;
  for(const q of sched){q.t-=dt;if(q.t<=0&&!q.done){q.done=true;q.f()}}sched=sched.filter(q=>!q.done);
  for(const q of beams)q.life-=dt;beams=beams.filter(q=>q.life>0);
@@ -1213,7 +1213,7 @@ function update(dt){
  P.burnT-=dt;for(const f of fires)f.life-=dt;fires=fires.filter(f=>f.life>0);
  if(P.psn>0&&state==='play'){P.psn-=dt;P.psT=(P.psT||0)-dt;if(P.psT<=0){P.psT=.5;const d=edmg(3);P.hp-=d;txt(P.x,P.y-30,'-'+d,'#9be84a');burst(P.x,P.y,'#9be84a',5,100);if(P.hp<=0){P.hp=0;over()}}}if(P.blind>0)P.blind-=dt;
  if(P.burnT<=0&&P.dash<=0&&state==='play')for(const f of fires){if(!f.safe&&Math.hypot(P.x-f.x,P.y-f.y)<20+P.r*.6){P.burnT=.5;const d=edmg(6);P.hp-=d;P.hurt=Math.max(P.hurt,.12);txt(P.x,P.y-30,'-'+d,'#ff8a1f');burst(P.x,P.y,'#ff8a1f',6,120);if(P.hp<=0){P.hp=0;over()}break}}
- for(const h of drops){h.life-=dt;{const dx=P.x-h.x,dy=P.y-h.y,d=Math.hypot(dx,dy)||1;const hp5=P.pick/5;if(d<hp5){const sp=420+(hp5-d)*4;h.x+=dx/d*Math.min(d,sp*dt);h.y+=dy/d*Math.min(d,sp*dt)}else if(d<hp5+20){const sp=40+110*(1-(d-hp5)/20);h.x+=dx/d*sp*dt;h.y+=dy/d*sp*dt}}if(Math.hypot(h.x-P.x,h.y-P.y)<P.r+20){h.life=0;const v=Math.min(20,P.max-P.hp);P.hp+=v;txt(P.x,P.y-34,'+20','#7dff9a');burst(h.x,h.y,'#ff7088',10,150)}}
+ for(const h of drops){h.life-=dt;{const dx=P.x-h.x,dy=P.y-h.y,d=Math.hypot(dx,dy)||1;const hp5=P.pick/5;if(d<hp5){const sp=420+(hp5-d)*4;h.x+=dx/d*Math.min(d,sp*dt);h.y+=dy/d*Math.min(d,sp*dt)}else if(d<hp5+20){const sp=40+110*(1-(d-hp5)/20);h.x+=dx/d*sp*dt;h.y+=dy/d*sp*dt}}if(Math.hypot(h.x-P.x,h.y-P.y)<P.r+20){h.life=0;const hv=Math.round(P.max*.15),v=Math.min(hv,P.max-P.hp);P.hp+=v;txt(P.x,P.y-34,'+'+hv,'#7dff9a');burst(h.x,h.y,'#ff7088',10,150)}}
  drops=drops.filter(h=>h.life>0);
  for(const q of gems){q.life-=dt;const k=Math.max(0,1-dt*6);q.vx*=k;q.vy*=k;const dx=P.x-q.x,dy=P.y-q.y,d=Math.hypot(dx,dy)||1;
   if(d<P.pick){const sp=420+(P.pick-d)*4;q.vx=dx/d*sp;q.vy=dy/d*sp}
@@ -1649,15 +1649,43 @@ function unlReq(c){const i=CH.findIndex(x=>x[0]===c);return CH[i-1][1]+' ile oyu
 function markWin(){A.won=A.won||[];const before=CH.filter(x=>isUnl(x[0])).map(x=>x[0]);if(!A.won.includes(lastCls))A.won.push(lastCls);saveA();const nw=CH.filter(x=>isUnl(x[0])&&!before.includes(x[0]));return nw.length?`<div class="vs"><b style="color:#e8283c">Yeni karakter açıldı: ${nw.map(x=>x[1]).join(', ')}!</b></div>`:''}
 const charsHTML=()=>`<div class="ups chars">${CH.map(([c,n,d],i)=>{const u=isUnl(c);return `<button class="up${u?'':' lk'}" data-c="${c}"${u?'':' disabled'}><em>${u?i+1:'🔒'}</em><b>${n}</b><span class="ct">${u?TAG[c]:unlReq(c)}</span><span class="cd">${u?d:'Kilitli: '+unlReq(c)+'.'}</span></button>`}).join('')}</div>`;
 function bindChars(){for(const b of card.querySelectorAll('[data-c]'))b.addEventListener('click',()=>{if(isUnl(b.dataset.c))start(b.dataset.c)})}
-function menu(){show(`<h2>Character Survivors</h2><p>Karakterini seç, dalga dalga gelen düşmanları biç. Her 5 dalgada bir boss gelir.</p>${modeRow()}${charsHTML()}<div class="mrow">${best?`Rekor: <b>${best}</b>`:''}<button class="achb">★ Başarımlar (${ACH.filter(a=>A.u[a[0]]).length}/${ACH.length})</button></div>`);bindChars();bindModes();const ab=card.querySelector('.achb');if(ab)ab.addEventListener('click',()=>showAch(menu))}
+function menu(){show(`<h2>Character Survivors</h2><p>Karakterini seç, dalga dalga gelen düşmanları biç. Her 5 dalgada bir boss gelir.</p>${modeRow()}${charsHTML()}<div class="mrow">${best?`Rekor: <b>${best}</b>`:''}<button class="achb">★ Başarımlar (${ACH.filter(a=>A.u[a[0]]).length}/${ACH.length})</button><button class="achb treeb">✦ Tanrı Ağacı (${A.gp||0})</button></div>`);bindChars();bindModes();const ab=card.querySelector('.achb');if(ab)ab.addEventListener('click',()=>showAch(menu));const tb=card.querySelector('.treeb');if(tb)tb.addEventListener('click',()=>showTree(menu))}
 let portraitOK=false;
 function goLandscape(){if(!document.body.classList.contains('is-touch'))return;try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;
  if(f&&!(document.fullscreenElement||document.webkitFullscreenElement)){const r=f.call(el);const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};if(r&&r.then)r.then(lock).catch(()=>{});else lock()}
  else{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}}catch(_){}}
 const needRot=()=>document.body.classList.contains('is-touch')&&!portraitOK&&innerHeight>innerWidth*1.1;
-function start(c){goLandscape();setTimeout(()=>{if(state==='play')comic(P.x,P.y-70,MAPS[mapKind]+'!',true,MAPC[mapKind])},300);if(c)lastCls=c;mode=selMode;reset(lastCls);rushLv=0;if(mode!=='normal')rushSetup();G0={blocks:0,hurtAny:false};if(!A.played.includes(lastCls)){A.played.push(lastCls);saveA()}if(A.played.length>=11)unlock('all');bD.hidden=false;bD.textContent=lastCls==='wolf'?'HIZ':lastCls==='mage'?'IŞIN':'ATIL';nextWave();state='play';ov.hidden=true;hud()}
-function over(){state='over';sfx('over');const rec=score>best;if(rec){best=score;try{localStorage.setItem('kilic-rekor',best)}catch(e){}}
- setTimeout(()=>{show(`<h2>Düştün!</h2><div class="vs">Skor <b>${score}</b> · Dalga ${wave} · Seviye ${P.lvl} · ${kills} düşman · ${rec?'Yeni rekor!':'Rekor: '+best}</div><button class="go">Tekrar: ${CLS[lastCls].n}</button><button class="achb">★ Başarımlar</button><p style="margin-top:10px">ya da karakter değiştir:</p>${charsHTML()}`);bindChars();const ab=card.querySelector('.achb');if(ab)ab.addEventListener('click',()=>showAch(menu))},700)}
+function start(c){goLandscape();setTimeout(()=>{if(state==='play')comic(P.x,P.y-70,MAPS[mapKind]+'!',true,MAPC[mapKind])},300);if(c)lastCls=c;mode=selMode;reset(lastCls);applyCsp();rushLv=0;if(mode!=='normal')rushSetup();G0={blocks:0,hurtAny:false};if(!A.played.includes(lastCls)){A.played.push(lastCls);saveA()}if(A.played.length>=11)unlock('all');bD.hidden=false;bD.textContent=lastCls==='wolf'?'HIZ':lastCls==='mage'?'IŞIN':'ATIL';nextWave();state='play';ov.hidden=true;hud()}
+// ---------- Tanrı Ağacı (kalıcı) ----------
+const TREE=[['dmg','Tanrısal Güç','Her derece: tüm hasar +%3',10,3],['hp','Ölümsüz Beden','Her derece: maksimum can +%5',10,3],['spd','Rüzgâr Adımı','Her derece: hareket hızı +%2',5,3],
+ ['mag','Çekim Alanı','Her derece: toplama mesafesi +%10',5,3],['rage','Öfke Ateşi','Her derece: öfke +%8 daha hızlı dolar',5,3],['xp','Bilgelik','Her derece: kazanılan XP +%4',10,3],
+ ['reg','Ebedi Şifa','Her derece: saniyede +0,3 can yenileme',5,4],['start','Erken Başlangıç','Her derece: oyuna +1 seviye ve +1 güç kartıyla başla',3,5]];
+function tr(k){return (A.tree&&A.tree[k])||0}
+const CSP={sword:['Uzun Çelik','kılıç menzili +%6',5,4],mage:['Geniş Yankı','oyuna +1 Geniş Dalga ile başla',2,5],wolf:['Kan Susuzluğu','oyuna +1 Kan Emme ile başla',2,5],hunter:['Dolu Fişek','her atışta +1 saçma',3,4],
+ raider:['Bıçak Kemeri','oyuna +1 bıçakla başla',2,5],destroyer:['Ağır Barut','patlama alanı +%8',5,4],death:['Ruh Hasadı','her öldürmede +1 can daha',3,4],neon:['Yüksek Voltaj','lazer +%10 kalın',5,4],
+ fairy:['Çiçek Tozu','saniyede +0,3 can yenileme',5,4],gambler:['Hileli Deste','AS gelme şansı +%5',4,4],astro:['Yeni Yıldız','etrafında +1 yıldız daha döner',2,5]};
+function ctr(c,k){return (A.ctree&&A.ctree[c]&&A.ctree[c][k])||0}
+function ctNodes(c){return [['dmg','Karakter Gücü','Bu karakterle tüm hasar +%5',5,3],['hp','Karakter Bedeni','Bu karakterle maksimum can +%6',5,3],['sp',CSP[c][0],CSP[c][1],CSP[c][2],CSP[c][3]]]}
+let treeTab='gen';
+function treeHTML(){A.tree=A.tree||{};A.ctree=A.ctree||{};const gp=A.gp||0,tabs=[['gen','Genel'],...CH.filter(x=>isUnl(x[0])).map(x=>[x[0],x[1]])];
+ const nodes=treeTab==='gen'?TREE.map(t=>[...t,tr(t[0])]):ctNodes(treeTab).map(t=>[...t,ctr(treeTab,t[0])]);
+ return`<h2>✦ Tanrı Ağacı</h2><p>Harcanabilir puan: <b>${gp}</b> · 40. seviyeden sonra her seviye 1 puan verir</p><div class="mrow modes" style="gap:5px">${tabs.map(([k,n])=>`<button class="modeb ttab${treeTab===k?' on':''}" data-t="${k}" style="min-height:30px;font-size:13px;padding:0 8px">${n}</button>`).join('')}</div>
+ <div class="achl">${nodes.map(([k,n,d,mx,c,r])=>{const full=r>=mx,can=!full&&gp>=c;return`<div class="ach"><b>${n} <span style="color:#e8283c">${r}/${mx}</span></b>Her derece: ${d.replace(/^Her derece: /,'')}<br><button class="modeb tb" data-k="${k}"${can?'':' disabled'} style="margin-top:4px;min-height:30px">${full?'Tamamlandı':'Al · '+c+' puan'}</button></div>`}).join('')}</div><div class="mrow"><button class="achb treset">Tüm puanları sıfırla</button><button class="go achback">Geri</button></div>`}
+function showTree(back){card.classList.remove('lv');card.innerHTML=treeHTML();ov.hidden=false;
+ for(const b of card.querySelectorAll('.ttab'))b.addEventListener('click',()=>{treeTab=b.dataset.t;showTree(back)});
+ for(const b of card.querySelectorAll('.tb'))b.addEventListener('click',()=>{const list=treeTab==='gen'?TREE:ctNodes(treeTab),t=list.find(x=>x[0]===b.dataset.k);if(!t)return;const r=treeTab==='gen'?tr(t[0]):ctr(treeTab,t[0]);if((A.gp||0)<t[4]||r>=t[3])return;A.gp-=t[4];
+  if(treeTab==='gen')A.tree[t[0]]=r+1;else{A.ctree[treeTab]=A.ctree[treeTab]||{};A.ctree[treeTab][t[0]]=r+1}saveA();sfx('level');showTree(back)});
+ const rs=card.querySelector('.treset');if(rs)rs.addEventListener('click',()=>{let bk=0;for(const t of TREE)bk+=tr(t[0])*t[4];for(const c in (A.ctree||{}))if(CSP[c])for(const t of ctNodes(c))bk+=ctr(c,t[0])*t[4];A.gp=(A.gp||0)+bk;A.tree={};A.ctree={};saveA();showTree(back)});
+ const b=card.querySelector('.achback');if(b)b.addEventListener('click',back)}
+function applyCsp(){const r=P.csp||0;if(!r)return;const c=P.cls;
+ if(c==='sword')P.reach+=.06*r;if(c==='mage')P.staff+=r;if(c==='wolf')P.leech+=r;if(c==='hunter')P.pel+=r;if(c==='raider')P.knives+=r;if(c==='destroyer')P.blast+=.08*r;
+ if(c==='death')P.soul+=r;if(c==='neon')P.bw+=.1*r;if(c==='fairy')P.treg=(P.treg||0)+.3*r;if(c==='gambler')P.luck+=.5*r;if(c==='astro')P.astB=r}
+function gpGain(){if(P.lvl>40){A.gp=(A.gp||0)+1;P.gpRun=(P.gpRun||0)+1;saveA();txt(P.x,P.y-56,'+1 TANRI PUANI','#ffd23f')}
+ const M={45:['Diriliş','Bir kere ölünce %15 canla dirilirsin.'],50:['Öfke Fırtınası','Öfke barın 2 kat hızlı dolar.'],55:['Kara Delik','Mıknatısın bütün haritayı çeker.'],60:['Zirve','Maksimum seviye! Tüm hasar ve maksimum can +%25.']}[P.lvl];
+ if(M){if(P.lvl===45)P.revive=true;if(P.lvl===50)P.rageMul*=2;if(P.lvl===55)P.pick=99999;if(P.lvl===60){P.dmgMul*=1.25;P.max=Math.round(P.max*1.25);P.hp=Math.min(P.max,P.hp+P.max*.25)}P.ultPop=3.5;P.popMsg=P.lvl+'. Seviye ödülü — '+M[0]+': '+M[1];sfx('ach');burst(P.x,P.y,'#ffd23f',40,420);shake=12}}
+function over(){if(P.revive){P.revive=false;P.hp=Math.max(1,Math.round(P.max*.15));P.inv=2.5;shake=18;burst(P.x,P.y,'#ffd23f',50,460);rings.push({x:P.x,y:P.y,R:160,life:.4,c:'#ffd23f'});comic(P.x,P.y-60,'DİRİLİŞ!',true,'#ffd23f');sfx('level');for(const e of enemies)if(!e.dead&&!e.t.big&&Math.hypot(e.x-P.x,e.y-P.y)<200){e.vx=(e.x-P.x)*4;e.vy=(e.y-P.y)*4}return}
+ state='over';sfx('over');const rec=score>best;if(rec){best=score;try{localStorage.setItem('kilic-rekor',best)}catch(e){}}
+ setTimeout(()=>{show(`<h2>Düştün!</h2><div class="vs">Skor <b>${score}</b> · Dalga ${wave} · Seviye ${P.lvl} · ${kills} düşman · ${rec?'Yeni rekor!':'Rekor: '+best}</div>${P.gpRun?`<div class="vs">Kazanılan Tanrı Puanı: <b>+${P.gpRun}</b></div>`:''}<button class="go">Tekrar: ${CLS[lastCls].n}</button><button class="achb">★ Başarımlar</button><p style="margin-top:10px">ya da karakter değiştir:</p>${charsHTML()}`);bindChars();const ab=card.querySelector('.achb');if(ab)ab.addEventListener('click',()=>showAch(menu))},700)}
 function pause(){if(state!=='play')return;state='pause';atkHeld=false;show(`<h2>Duraklatıldı</h2>${HOW}<button class="go" data-a="resume">Devam Et</button>`)}
 function resume(){if(state!=='pause')return;state='play';ov.hidden=true}
 
